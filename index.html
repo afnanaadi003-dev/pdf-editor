@@ -1,0 +1,2020 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="ashy" data-mode="dreamy">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OmniPDF Studio — Universal Multi-Language PDF Editor & Converter</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts for Universal Script Coverage (Latin, Bengali, Arabic, Devanagari, CJK) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Naskh+Arabic:wght@400;600&family=Noto+Sans+Bengali:wght@400;600&family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+JP:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <!-- PDF.js (Rendering & Text Extraction) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+  <!-- pdf-lib (PDF Manipulation, Merging, Rotating, Exporting) -->
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+
+  <!-- JSZip (Bundling Multi-Page PNG/JPEG exports) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+  <!-- Tesseract.js (Client-side OCR for Scanned PDFs in Any Language) -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+  <style>
+    :root {
+      --font-universal: 'Inter', 'Noto Sans Bengali', 'Noto Naskh Arabic', 'Noto Sans Devanagari', 'Noto Sans JP', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    /* ================= THEME: BLACK (Obsidian High-Contrast) ================= */
+    [data-theme="black"] {
+      --bg-app: #070709;
+      --bg-surface: #101014;
+      --bg-elevated: #18181f;
+      --bg-input: #14141a;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --text-primary: #f4f4f6;
+      --text-secondary: #a1a1aa;
+      --text-muted: #71717a;
+      --accent: #8b5cf6;
+      --accent-hover: #7c3aed;
+      --accent-soft: rgba(139, 92, 246, 0.16);
+      --glow-1: rgba(139, 92, 246, 0.22);
+      --glow-2: rgba(59, 130, 246, 0.18);
+      --canvas-bg: #040406;
+    }
+
+    /* ================= THEME: WHITE (Clean Daylight Studio) ================= */
+    [data-theme="white"] {
+      --bg-app: #f4f6f9;
+      --bg-surface: #ffffff;
+      --bg-elevated: #f8fafc;
+      --bg-input: #f1f5f9;
+      --border-subtle: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.18);
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: rgba(37, 99, 235, 0.1);
+      --glow-1: rgba(59, 130, 246, 0.14);
+      --glow-2: rgba(168, 85, 247, 0.12);
+      --canvas-bg: #e2e8f0;
+    }
+
+    /* ================= THEME: ASHY COOL (Slate & Icy Silver) ================= */
+    [data-theme="ashy"] {
+      --bg-app: #191e24;
+      --bg-surface: #212830;
+      --bg-elevated: #2a333d;
+      --bg-input: #1d232a;
+      --border-subtle: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.26);
+      --text-primary: #e2e8f0;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --accent-soft: rgba(56, 189, 248, 0.15);
+      --glow-1: rgba(56, 189, 248, 0.18);
+      --glow-2: rgba(148, 163, 184, 0.14);
+      --canvas-bg: #13171c;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: var(--font-universal);
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      margin: 0;
+      overflow: hidden;
+      transition: background-color 0.35s ease, color 0.35s ease;
+    }
+
+    /* ================= DREAMY vs WRITE MODE ================= */
+    .ambient-orb {
+      position: fixed;
+      border-radius: 9999px;
+      filter: blur(95px);
+      pointer-events: none;
+      z-index: 0;
+      transition: opacity 0.5s ease, transform 0.8s ease;
+    }
+
+    [data-mode="dreamy"] .ambient-orb {
+      opacity: 1;
+    }
+
+    [data-mode="write"] .ambient-orb {
+      opacity: 0;
+    }
+
+    [data-mode="dreamy"] .glass-panel {
+      background-color: color-mix(in srgb, var(--bg-surface) 82%, transparent);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);
+    }
+
+    [data-mode="write"] .glass-panel {
+      background-color: var(--bg-surface);
+      backdrop-filter: none;
+      box-shadow: none;
+    }
+
+    /* Write mode distraction-free adjustments */
+    [data-mode="write"] .dreamy-only {
+      display: none !important;
+    }
+
+    [data-mode="write"] .write-focus-area {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-strong);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--text-muted);
+    }
+
+    /* Theme Utility Classes */
+    .bg-app { background-color: var(--bg-app); }
+    .bg-surface { background-color: var(--bg-surface); }
+    .bg-elevated { background-color: var(--bg-elevated); }
+    .bg-input { background-color: var(--bg-input); }
+    .bg-canvas-area { background-color: var(--canvas-bg); }
+    .border-subtle { border-color: var(--border-subtle); }
+    .border-strong { border-color: var(--border-strong); }
+    .text-main { color: var(--text-primary); }
+    .text-sec { color: var(--text-secondary); }
+    .text-mut { color: var(--text-muted); }
+    .accent-bg { background-color: var(--accent); color: #ffffff; }
+    .accent-bg:hover { background-color: var(--accent-hover); }
+    .accent-soft { background-color: var(--accent-soft); color: var(--accent); }
+    .accent-text { color: var(--accent); }
+
+    /* White theme button contrast fix for accent */
+    [data-theme="ashy"] .accent-bg {
+      color: #09131c;
+      font-weight: 600;
+    }
+
+    /* Annotation overlay interactive styling */
+    .pdf-stage-wrapper {
+      position: relative;
+      display: inline-block;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      border-radius: 6px;
+      overflow: hidden;
+      background: #ffffff;
+    }
+
+    #annotation-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .text-annotation-box {
+      position: absolute;
+      border: 1.5px dashed var(--accent);
+      background: rgba(255, 255, 255, 0.85);
+      color: #111827;
+      padding: 4px 8px;
+      border-radius: 4px;
+      min-width: 90px;
+      min-height: 28px;
+      cursor: move;
+      user-select: none;
+      line-height: 1.35;
+      white-space: pre-wrap;
+      word-break: break-word;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+    }
+
+    .text-annotation-box.selected {
+      border: 2px solid var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    /* Subtle pulse animation for dreamy glow */
+    @keyframes floatSlow {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(24px, -18px) scale(1.06); }
+    }
+    .animate-float {
+      animation: floatSlow 12s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="h-screen w-screen flex flex-col select-none">
+
+  <!-- Ambient Dreamy Orbs -->
+  <div class="ambient-orb animate-float w-[480px] h-[480px] -top-32 -left-24" style="background: var(--glow-1);"></div>
+  <div class="ambient-orb animate-float w-[520px] h-[520px] -bottom-36 -right-24" style="background: var(--glow-2); animation-delay: -5s;"></div>
+
+  <!-- Hidden File Inputs -->
+  <input type="file" id="pdf-file-input" accept="application/pdf" class="hidden" />
+  <input type="file" id="merge-pdf-input" accept="application/pdf" class="hidden" />
+
+  <!-- ================= TOP HEADER BAR ================= -->
+  <header class="relative z-20 h-14 px-3 sm:px-5 border-b border-subtle glass-panel flex items-center justify-between gap-2 shrink-0">
+    <!-- Left: Sidebar Toggle & Brand -->
+    <div class="flex items-center gap-2.5 min-w-0">
+      <button id="toggle-sidebar-btn" title="Toggle Sidebar Menu" class="p-2 rounded-xl hover:bg-elevated text-sec hover:text-main transition">
+        <i class="fa-solid fa-bars-staggered text-base"></i>
+      </button>
+
+      <div class="flex items-center gap-2.5 truncate">
+        <div class="w-8 h-8 rounded-xl accent-bg flex items-center justify-center shadow-sm shrink-0">
+          <i class="fa-solid fa-file-pen text-sm"></i>
+        </div>
+        <div class="truncate">
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-sm sm:text-base tracking-tight">OmniPDF</span>
+            <span class="hidden md:inline-block text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full accent-soft font-semibold">Universal Unicode</span>
+          </div>
+          <p id="doc-title-display" class="text-[11px] text-sec truncate max-w-[140px] sm:max-w-[260px]">No document loaded</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center: Dreamy <-> Write Mode Pill Toggle -->
+    <div class="flex items-center bg-input p-1 rounded-full border border-subtle shadow-inner">
+      <button id="mode-dreamy-btn" onclick="setAppMode('dreamy')" class="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium transition-all">
+        <i class="fa-solid fa-wand-magic-sparkles text-[11px]"></i>
+        <span>Dreamy</span>
+      </button>
+      <button id="mode-write-btn" onclick="setAppMode('write')" class="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium transition-all">
+        <i class="fa-solid fa-feather-pointed text-[11px]"></i>
+        <span>Write</span>
+      </button>
+    </div>
+
+    <!-- Right: 3-Theme Switcher (Black, White, Ashy Cool) & Quick Export -->
+    <div class="flex items-center gap-2">
+      <div class="flex items-center bg-input p-1 rounded-full border border-subtle" title="Switch Workspace Theme">
+        <button id="theme-black-btn" onclick="setAppTheme('black')" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium transition-all" title="Black Obsidian Theme">
+          <span class="w-2.5 h-2.5 rounded-full bg-zinc-950 border border-zinc-500 inline-block"></span>
+          <span class="hidden lg:inline">Black</span>
+        </button>
+        <button id="theme-white-btn" onclick="setAppTheme('white')" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium transition-all" title="White Studio Theme">
+          <span class="w-2.5 h-2.5 rounded-full bg-white border border-slate-400 inline-block"></span>
+          <span class="hidden lg:inline">White</span>
+        </button>
+        <button id="theme-ashy-btn" onclick="setAppTheme('ashy')" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium transition-all" title="Ashy Cool Theme">
+          <span class="w-2.5 h-2.5 rounded-full bg-slate-500 border border-sky-400 inline-block"></span>
+          <span class="hidden lg:inline">Ashy Cool</span>
+        </button>
+      </div>
+
+      <button onclick="switchSidebarTab('export')" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl accent-bg text-xs font-medium shadow-sm transition">
+        <i class="fa-solid fa-download"></i>
+        <span>Export</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ================= MAIN WORKSPACE CONTAINER ================= -->
+  <div class="relative z-10 flex-1 flex overflow-hidden">
+
+    <!-- LEFT SIDEBAR MENU -->
+    <aside id="sidebar-panel" class="w-72 sm:w-80 border-r border-subtle glass-panel flex flex-col shrink-0 transition-all duration-300 z-20">
+      <!-- Navigation Rail Tabs -->
+      <div class="grid grid-cols-5 border-b border-subtle p-1.5 gap-1 bg-input/50">
+        <button onclick="switchSidebarTab('open')" data-tab="open" class="sidebar-tab-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] font-medium transition">
+          <i class="fa-solid fa-folder-open text-sm mb-1"></i>
+          <span>Open</span>
+        </button>
+        <button onclick="switchSidebarTab('pages')" data-tab="pages" class="sidebar-tab-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] font-medium transition">
+          <i class="fa-solid fa-layer-group text-sm mb-1"></i>
+          <span>Pages</span>
+        </button>
+        <button onclick="switchSidebarTab('edit')" data-tab="edit" class="sidebar-tab-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] font-medium transition">
+          <i class="fa-solid fa-pen-nib text-sm mb-1"></i>
+          <span>Edit</span>
+        </button>
+        <button onclick="switchSidebarTab('text')" data-tab="text" class="sidebar-tab-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] font-medium transition">
+          <i class="fa-solid fa-language text-sm mb-1"></i>
+          <span>Text/OCR</span>
+        </button>
+        <button onclick="switchSidebarTab('export')" data-tab="export" class="sidebar-tab-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] font-medium transition">
+          <i class="fa-solid fa-file-export text-sm mb-1"></i>
+          <span>Convert</span>
+        </button>
+      </div>
+
+      <!-- Sidebar Content Panels -->
+      <div class="flex-1 overflow-y-auto p-4 space-y-4 select-text">
+
+        <!-- TAB 1: OPEN / UPLOAD PDF -->
+        <div id="tab-open" class="sidebar-tab-content space-y-4">
+          <div>
+            <h2 class="text-sm font-semibold mb-1">Open Any Language PDF</h2>
+            <p class="text-xs text-sec leading-relaxed">Supports Bengali, Arabic, Hindi, CJK, Cyrillic, Latin & scanned documents 100% locally in your browser.</p>
+          </div>
+
+          <div id="drop-zone" class="border-2 border-dashed border-strong hover:border-[var(--accent)] rounded-2xl p-6 text-center cursor-pointer transition bg-input/40 hover:bg-elevated/60">
+            <div class="w-12 h-12 rounded-2xl accent-soft mx-auto flex items-center justify-center mb-3">
+              <i class="fa-solid fa-cloud-arrow-up text-xl"></i>
+            </div>
+            <p class="text-xs font-semibold mb-1">Click to Upload or Drag & Drop PDF</p>
+            <p class="text-[11px] text-mut">No file size upload limits — runs offline in browser</p>
+          </div>
+
+          <div class="pt-1">
+            <button onclick="generateSampleMultiLangPDF()" class="w-full py-2.5 px-3 rounded-xl bg-elevated hover:bg-input border border-subtle text-xs font-medium flex items-center justify-center gap-2 transition">
+              <i class="fa-solid fa-sparkles accent-text"></i>
+              <span>Load Multi-Language Sample PDF</span>
+            </button>
+            <p class="text-[10px] text-mut mt-1.5 text-center">Generates a live PDF with Bengali, Arabic, Japanese, Hindi & English</p>
+          </div>
+
+          <!-- Document Metadata Summary -->
+          <div id="doc-info-card" class="hidden p-3.5 rounded-2xl bg-elevated border border-subtle space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold">Document Details</span>
+              <span id="info-page-count" class="text-[11px] px-2 py-0.5 rounded-full accent-soft font-semibold">0 pages</span>
+            </div>
+            <div class="text-[11px] text-sec space-y-1">
+              <div class="flex justify-between"><span>File Name:</span><span id="info-filename" class="font-medium text-main truncate max-w-[150px]">-</span></div>
+              <div class="flex justify-between"><span>File Size:</span><span id="info-filesize" class="font-medium text-main">-</span></div>
+              <div class="flex justify-between"><span>Encoding:</span><span class="font-medium text-emerald-400">Universal UTF-8</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: PAGE ORGANIZER -->
+        <div id="tab-pages" class="sidebar-tab-content hidden space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold">Page Organizer</h2>
+            <button onclick="document.getElementById('merge-pdf-input').click()" class="px-2.5 py-1 rounded-lg accent-soft text-[11px] font-semibold hover:opacity-90 transition">
+              <i class="fa-solid fa-plus mr-1"></i>Merge PDF
+            </button>
+          </div>
+          <p class="text-xs text-sec">Click a page to view/edit, or rotate, reorder, and delete pages.</p>
+
+          <div id="thumbnails-container" class="space-y-2.5">
+            <div class="text-xs text-mut text-center py-8">Load a PDF to manage pages</div>
+          </div>
+        </div>
+
+        <!-- TAB 3: EDIT & ANNOTATE PDF -->
+        <div id="tab-edit" class="sidebar-tab-content hidden space-y-4">
+          <div>
+            <h2 class="text-sm font-semibold mb-1">Edit & Annotate PDF</h2>
+            <p class="text-xs text-sec">Add Unicode text in any language, draw, highlight, or redact.</p>
+          </div>
+
+          <!-- Tool Selector -->
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="setEditorTool('select')" data-tool="select" class="editor-tool-btn p-2.5 rounded-xl border border-subtle bg-elevated text-xs font-medium flex items-center gap-2 transition">
+              <i class="fa-solid fa-arrow-pointer w-4"></i><span>Select / Move</span>
+            </button>
+            <button onclick="setEditorTool('text')" data-tool="text" class="editor-tool-btn p-2.5 rounded-xl border border-subtle bg-elevated text-xs font-medium flex items-center gap-2 transition">
+              <i class="fa-solid fa-font w-4"></i><span>Add Text</span>
+            </button>
+            <button onclick="setEditorTool('draw')" data-tool="draw" class="editor-tool-btn p-2.5 rounded-xl border border-subtle bg-elevated text-xs font-medium flex items-center gap-2 transition">
+              <i class="fa-solid fa-paintbrush w-4"></i><span>Freehand Pen</span>
+            </button>
+            <button onclick="setEditorTool('highlight')" data-tool="highlight" class="editor-tool-btn p-2.5 rounded-xl border border-subtle bg-elevated text-xs font-medium flex items-center gap-2 transition">
+              <i class="fa-solid fa-highlighter w-4"></i><span>Highlighter</span>
+            </button>
+            <button onclick="setEditorTool('redact')" data-tool="redact" class="editor-tool-btn p-2.5 rounded-xl border border-subtle bg-elevated text-xs font-medium flex items-center gap-2 transition col-span-2">
+              <i class="fa-solid fa-eraser w-4"></i><span>Whiteout / Redact Block</span>
+            </button>
+          </div>
+
+          <!-- Unicode Text Input Composer -->
+          <div class="p-3 rounded-2xl bg-elevated border border-subtle space-y-2.5">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-semibold">Unicode Text Box Content</label>
+              <button onclick="toggleTextBoxDir()" id="anno-dir-btn" class="text-[10px] px-2 py-0.5 rounded bg-input border border-subtle text-sec">LTR →</button>
+            </div>
+            <textarea id="anno-text-input" rows="2" placeholder="Type in English, বাংলা, العربية, हिन्दी, 日本語..." class="w-full rounded-xl bg-input border border-subtle p-2 text-xs text-main focus:outline-none focus:border-[var(--accent)]"></textarea>
+            <button onclick="addTextBoxToCenter()" class="w-full py-2 rounded-xl accent-bg text-xs font-semibold transition">
+              <i class="fa-solid fa-plus mr-1"></i>Place Text on Current Page
+            </button>
+          </div>
+
+          <!-- Style Controls -->
+          <div class="p-3 rounded-2xl bg-elevated border border-subtle space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium">Color</span>
+              <div class="flex items-center gap-1.5">
+                <button onclick="setToolColor('#111827')" class="w-5 h-5 rounded-full bg-gray-900 border border-white/40"></button>
+                <button onclick="setToolColor('#ef4444')" class="w-5 h-5 rounded-full bg-red-500 border border-white/40"></button>
+                <button onclick="setToolColor('#2563eb')" class="w-5 h-5 rounded-full bg-blue-600 border border-white/40"></button>
+                <button onclick="setToolColor('#10b981')" class="w-5 h-5 rounded-full bg-emerald-500 border border-white/40"></button>
+                <button onclick="setToolColor('#facc15')" class="w-5 h-5 rounded-full bg-yellow-400 border border-white/40"></button>
+                <input type="color" id="custom-color-picker" value="#2563eb" onchange="setToolColor(this.value)" class="w-6 h-6 rounded cursor-pointer bg-transparent border-0" />
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span>Font / Brush Size</span>
+                <span id="brush-size-label" class="font-mono text-sec">18px</span>
+              </div>
+              <input type="range" id="tool-size-slider" min="8" max="64" value="18" oninput="updateToolSize(this.value)" class="w-full accent-[var(--accent)]" />
+            </div>
+
+            <div class="flex gap-2 pt-1">
+              <button onclick="undoLastPageEdit()" class="flex-1 py-2 rounded-xl bg-input hover:bg-surface border border-subtle text-xs font-medium transition">
+                <i class="fa-solid fa-rotate-left mr-1"></i>Undo
+              </button>
+              <button onclick="clearCurrentPageEdits()" class="flex-1 py-2 rounded-xl bg-input hover:bg-red-500/20 hover:text-red-400 border border-subtle text-xs font-medium transition">
+                <i class="fa-solid fa-trash-can mr-1"></i>Clear Page
+              </button>
+            </div>
+          </div>
+
+          <button onclick="exportEditedPDF()" class="w-full py-2.5 rounded-xl accent-bg text-xs font-semibold shadow-md transition">
+            <i class="fa-solid fa-file-pdf mr-1.5"></i>Save & Download Edited PDF
+          </button>
+        </div>
+
+        <!-- TAB 4: EXTRACT, COPY & OCR -->
+        <div id="tab-text" class="sidebar-tab-content hidden space-y-4">
+          <div>
+            <h2 class="text-sm font-semibold mb-1">Extract & Copy Any Language</h2>
+            <p class="text-xs text-sec">Instant Unicode text extraction + Multi-language OCR for scanned image PDFs.</p>
+          </div>
+
+          <!-- Quick Copy Actions -->
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="copyExtractedText('page')" class="py-2.5 px-2 rounded-xl accent-bg text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+              <i class="fa-regular fa-copy"></i><span>Copy Page</span>
+            </button>
+            <button onclick="copyExtractedText('all')" class="py-2.5 px-2 rounded-xl bg-elevated hover:bg-input border border-subtle text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+              <i class="fa-solid fa-copy"></i><span>Copy All PDF</span>
+            </button>
+          </div>
+
+          <!-- OCR Engine for Scanned PDFs -->
+          <div class="p-3.5 rounded-2xl bg-elevated border border-subtle space-y-2.5">
+            <div class="flex items-center gap-2">
+              <i class="fa-solid fa-eye accent-text text-xs"></i>
+              <span class="text-xs font-semibold">AI OCR (Scanned PDFs)</span>
+            </div>
+            <p class="text-[11px] text-sec">If your PDF is scanned images, select the script language and extract editable text:</p>
+            <select id="ocr-lang-select" class="w-full rounded-xl bg-input border border-subtle p-2 text-xs text-main focus:outline-none">
+              <option value="eng">English (eng)</option>
+              <option value="ben">Bengali / বাংলা (ben)</option>
+              <option value="ara">Arabic / العربية (ara)</option>
+              <option value="hin">Hindi / हिन्दी (hin)</option>
+              <option value="chi_sim">Chinese Simplified / 简体中文</option>
+              <option value="jpn">Japanese / 日本語 (jpn)</option>
+              <option value="kor">Korean / 한국어 (kor)</option>
+              <option value="rus">Russian / Русский (rus)</option>
+              <option value="spa">Spanish / Español (spa)</option>
+              <option value="fra">French / Français (fra)</option>
+              <option value="deu">German / Deutsch (deu)</option>
+              <option value="urd">Urdu / اردو (urd)</option>
+            </select>
+            <button id="run-ocr-btn" onclick="runOCRCurrentPage()" class="w-full py-2 rounded-xl bg-input hover:bg-surface border border-subtle text-xs font-semibold transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-microchip"></i><span>Run OCR on Current Page</span>
+            </button>
+            <div id="ocr-progress-box" class="hidden space-y-1">
+              <div class="flex justify-between text-[10px] text-sec">
+                <span id="ocr-status-text">Initializing OCR...</span>
+                <span id="ocr-percent-text">0%</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-input overflow-hidden">
+                <div id="ocr-progress-bar" class="h-full accent-bg transition-all duration-200" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <button onclick="openTextStudioView()" class="w-full py-2.5 rounded-xl bg-elevated hover:bg-input border border-subtle text-xs font-semibold transition">
+            <i class="fa-solid fa-expand mr-1.5"></i>Open Full-Screen Text & Write Studio
+          </button>
+        </div>
+
+        <!-- TAB 5: CONVERT & EXPORT HUB -->
+        <div id="tab-export" class="sidebar-tab-content hidden space-y-3">
+          <div>
+            <h2 class="text-sm font-semibold mb-1">Convert & Export Hub</h2>
+            <p class="text-xs text-sec">Convert your PDF to editable documents, high-DPI images, or structured text.</p>
+          </div>
+
+          <!-- Export Scope -->
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-elevated border border-subtle text-xs">
+            <span class="font-medium">Export Scope:</span>
+            <select id="export-scope-select" class="bg-input border border-subtle rounded-lg px-2 py-1 text-xs text-main">
+              <option value="all">All Pages (ZIP / Full Doc)</option>
+              <option value="current">Current Page Only</option>
+            </select>
+          </div>
+
+          <!-- Format Cards -->
+          <div class="space-y-2">
+            <!-- Word DOC / DOCX -->
+            <button onclick="exportToWord()" class="w-full p-3 rounded-2xl bg-elevated hover:bg-input border border-subtle flex items-center justify-between text-left transition group">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-blue-500/15 text-blue-400 flex items-center justify-center shrink-0">
+                  <i class="fa-solid fa-file-word text-base"></i>
+                </div>
+                <div>
+                  <div class="text-xs font-semibold group-hover:text-[var(--accent)] transition">PDF to Word (.doc / .docx)</div>
+                  <div class="text-[10px] text-sec">Editable Unicode document for MS Word & Docs</div>
+                </div>
+              </div>
+              <i class="fa-solid fa-arrow-down text-xs text-mut"></i>
+            </button>
+
+            <!-- PNG Export -->
+            <div class="p-3 rounded-2xl bg-elevated border border-subtle space-y-2">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <div class="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-file-image text-base"></i>
+                  </div>
+                  <div>
+                    <div class="text-xs font-semibold">PDF to PNG Images</div>
+                    <div class="text-[10px] text-sec">Lossless high-resolution pages</div>
+                  </div>
+                </div>
+                <select id="png-scale-select" class="bg-input border border-subtle rounded-lg px-1.5 py-1 text-[11px]">
+                  <option value="1">1x (72 DPI)</option>
+                  <option value="2" selected>2x (144 DPI)</option>
+                  <option value="3">3x (216 DPI)</option>
+                </select>
+              </div>
+              <button onclick="exportToImages('png')" class="w-full py-1.5 rounded-xl bg-input hover:accent-bg text-xs font-semibold transition">
+                Download PNG
+              </button>
+            </div>
+
+            <!-- JPEG Export -->
+            <div class="p-3 rounded-2xl bg-elevated border border-subtle space-y-2">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <div class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-image text-base"></i>
+                  </div>
+                  <div>
+                    <div class="text-xs font-semibold">PDF to JPEG Images</div>
+                    <div class="text-[10px] text-sec">Compact web-ready photos</div>
+                  </div>
+                </div>
+                <select id="jpeg-quality-select" class="bg-input border border-subtle rounded-lg px-1.5 py-1 text-[11px]">
+                  <option value="0.95">95% Quality</option>
+                  <option value="0.85" selected>85% Quality</option>
+                  <option value="0.70">70% Quality</option>
+                </select>
+              </div>
+              <button onclick="exportToImages('jpeg')" class="w-full py-1.5 rounded-xl bg-input hover:accent-bg text-xs font-semibold transition">
+                Download JPEG
+              </button>
+            </div>
+
+            <!-- Plain TXT -->
+            <button onclick="exportToTxt()" class="w-full p-3 rounded-2xl bg-elevated hover:bg-input border border-subtle flex items-center justify-between text-left transition group">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-purple-500/15 text-purple-400 flex items-center justify-center shrink-0">
+                  <i class="fa-solid fa-file-lines text-base"></i>
+                </div>
+                <div>
+                  <div class="text-xs font-semibold group-hover:text-[var(--accent)] transition">PDF to Plain Text (.txt)</div>
+                  <div class="text-[10px] text-sec">UTF-8 BOM encoded for all scripts</div>
+                </div>
+              </div>
+              <i class="fa-solid fa-arrow-down text-xs text-mut"></i>
+            </button>
+
+            <!-- HTML / Markdown / JSON Row -->
+            <div class="grid grid-cols-3 gap-2 pt-1">
+              <button onclick="exportToHTML()" class="p-2.5 rounded-xl bg-elevated hover:bg-input border border-subtle text-center transition">
+                <i class="fa-brands fa-html5 text-orange-400 text-sm block mb-1"></i>
+                <span class="text-[11px] font-semibold">HTML</span>
+              </button>
+              <button onclick="exportToMarkdown()" class="p-2.5 rounded-xl bg-elevated hover:bg-input border border-subtle text-center transition">
+                <i class="fa-brands fa-markdown text-sky-400 text-sm block mb-1"></i>
+                <span class="text-[11px] font-semibold">Markdown</span>
+              </button>
+              <button onclick="exportToJSON()" class="p-2.5 rounded-xl bg-elevated hover:bg-input border border-subtle text-center transition">
+                <i class="fa-solid fa-code text-emerald-400 text-sm block mb-1"></i>
+                <span class="text-[11px] font-semibold">JSON</span>
+              </button>
+            </div>
+
+            <!-- Save Modified PDF -->
+            <button onclick="exportEditedPDF()" class="w-full p-3 rounded-2xl accent-bg flex items-center justify-between text-left shadow-md transition mt-2">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-black/20 flex items-center justify-center shrink-0">
+                  <i class="fa-solid fa-file-pdf text-base"></i>
+                </div>
+                <div>
+                  <div class="text-xs font-bold">Export Edited PDF (.pdf)</div>
+                  <div class="text-[10px] opacity-85">Includes all rotations, merges & annotations</div>
+                </div>
+              </div>
+              <i class="fa-solid fa-download text-xs"></i>
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </aside>
+
+    <!-- ================= CENTER VIEWPORT & EDITOR WORKSPACE ================= -->
+    <main class="flex-1 flex flex-col min-w-0 overflow-hidden relative">
+
+      <!-- Sub-Toolbar: View Switcher (PDF Canvas vs Extracted Text Studio) & Zoom/Page Controls -->
+      <div class="h-12 px-3 sm:px-5 border-b border-subtle bg-surface/80 backdrop-blur-md flex items-center justify-between gap-2 shrink-0">
+        <!-- Workspace View Switcher -->
+        <div class="flex items-center bg-input p-1 rounded-xl border border-subtle">
+          <button id="view-canvas-btn" onclick="setWorkspaceView('canvas')" class="px-3 py-1 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+            <i class="fa-regular fa-file-pdf"></i>
+            <span>PDF Canvas</span>
+          </button>
+          <button id="view-text-btn" onclick="setWorkspaceView('text')" class="px-3 py-1 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+            <i class="fa-solid fa-align-left"></i>
+            <span>Text & Copy Studio</span>
+          </button>
+        </div>
+
+        <!-- Page Navigation -->
+        <div id="page-nav-controls" class="flex items-center gap-1.5">
+          <button onclick="changePage(-1)" class="w-8 h-8 rounded-lg bg-elevated hover:bg-input border border-subtle flex items-center justify-center text-xs transition" title="Previous Page">
+            <i class="fa-solid fa-chevron-left"></i>
+          </button>
+          <div class="px-2.5 py-1 rounded-lg bg-input border border-subtle text-xs font-mono">
+            <span id="current-page-num">0</span> / <span id="total-pages-num">0</span>
+          </div>
+          <button onclick="changePage(1)" class="w-8 h-8 rounded-lg bg-elevated hover:bg-input border border-subtle flex items-center justify-center text-xs transition" title="Next Page">
+            <i class="fa-solid fa-chevron-right"></i>
+          </button>
+        </div>
+
+        <!-- Zoom Controls -->
+        <div id="zoom-controls" class="hidden sm:flex items-center gap-1.5">
+          <button onclick="adjustZoom(-0.15)" class="w-8 h-8 rounded-lg bg-elevated hover:bg-input border border-subtle flex items-center justify-center text-xs transition" title="Zoom Out">
+            <i class="fa-solid fa-minus"></i>
+          </button>
+          <span id="zoom-level-label" class="text-xs font-mono w-12 text-center">100%</span>
+          <button onclick="adjustZoom(0.15)" class="w-8 h-8 rounded-lg bg-elevated hover:bg-input border border-subtle flex items-center justify-center text-xs transition" title="Zoom In">
+            <i class="fa-solid fa-plus"></i>
+          </button>
+          <button onclick="resetZoom()" class="px-2.5 h-8 rounded-lg bg-elevated hover:bg-input border border-subtle text-[11px] font-medium transition">
+            Fit
+          </button>
+        </div>
+      </div>
+
+      <!-- VIEW A: INTERACTIVE PDF CANVAS WORKSPACE -->
+      <div id="workspace-canvas-view" class="flex-1 overflow-auto bg-canvas-area p-4 sm:p-8 flex items-start justify-center relative">
+
+        <!-- Empty State Welcome Card -->
+        <div id="empty-state-card" class="my-auto max-w-lg w-full p-8 rounded-3xl glass-panel border border-subtle text-center space-y-5">
+          <div class="w-16 h-16 rounded-2xl accent-soft mx-auto flex items-center justify-center text-2xl shadow-inner">
+            <i class="fa-solid fa-earth-asia"></i>
+          </div>
+          <div class="space-y-2">
+            <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Universal Multi-Language PDF Studio</h1>
+            <p class="text-xs sm:text-sm text-sec leading-relaxed">
+              Edit, annotate, OCR, copy, and convert PDFs in <strong>every language & script</strong> (বাংলা, العربية, हिन्दी, 日本語, 中文, 한국어, Русский, English) with 100% client-side privacy.
+            </p>
+          </div>
+          <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+            <button onclick="document.getElementById('pdf-file-input').click()" class="w-full sm:w-auto px-5 py-3 rounded-2xl accent-bg text-xs sm:text-sm font-semibold shadow-lg transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-folder-open"></i>
+              <span>Open PDF File</span>
+            </button>
+            <button onclick="generateSampleMultiLangPDF()" class="w-full sm:w-auto px-5 py-3 rounded-2xl bg-elevated hover:bg-input border border-subtle text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-wand-magic-sparkles accent-text"></i>
+              <span>Try Multi-Language Sample</span>
+            </button>
+          </div>
+          <div class="flex flex-wrap items-center justify-center gap-2 pt-2 text-[11px] text-mut">
+            <span class="px-2.5 py-1 rounded-full bg-input border border-subtle">PDF → Word (.doc)</span>
+            <span class="px-2.5 py-1 rounded-full bg-input border border-subtle">PDF → PNG / JPEG</span>
+            <span class="px-2.5 py-1 rounded-full bg-input border border-subtle">PDF → TXT / MD</span>
+            <span class="px-2.5 py-1 rounded-full bg-input border border-subtle">Unicode PDF Editor</span>
+          </div>
+        </div>
+
+        <!-- Active PDF Page Stage -->
+        <div id="pdf-stage-container" class="hidden my-auto">
+          <div id="pdf-stage-wrapper" class="pdf-stage-wrapper">
+            <canvas id="pdf-render-canvas"></canvas>
+            <canvas id="annotation-canvas"></canvas>
+            <div id="text-annotations-layer" class="absolute inset-0 pointer-events-none"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW B: EXTRACTED TEXT & WRITE STUDIO -->
+      <div id="workspace-text-view" class="hidden flex-1 overflow-auto p-4 sm:p-8 bg-app">
+        <div class="write-focus-area h-full flex flex-col gap-4">
+          <!-- Text Studio Header Controls -->
+          <div class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl glass-panel border border-subtle">
+            <div class="flex items-center gap-2">
+              <select id="text-scope-select" onchange="refreshTextEditorView()" class="bg-input border border-subtle rounded-xl px-3 py-1.5 text-xs font-semibold text-main">
+                <option value="page">Current Page Text</option>
+                <option value="all">Entire Document Text</option>
+              </select>
+
+              <button onclick="toggleTextEditorDirection()" id="text-dir-toggle" class="px-3 py-1.5 rounded-xl bg-input hover:bg-elevated border border-subtle text-xs font-medium transition" title="Switch LTR / RTL for Arabic, Hebrew, Urdu">
+                <i class="fa-solid fa-right-left mr-1"></i><span>Auto / LTR</span>
+              </button>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <span id="text-stats-badge" class="text-[11px] font-mono text-sec px-2.5 py-1 rounded-lg bg-input">0 words · 0 chars</span>
+              <button onclick="copyEditorTextarea()" class="px-3.5 py-1.5 rounded-xl accent-bg text-xs font-semibold shadow-sm transition flex items-center gap-1.5">
+                <i class="fa-regular fa-copy"></i>
+                <span>Copy Text</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Editable Multi-Language Text Area -->
+          <div class="flex-1 flex flex-col rounded-3xl glass-panel border border-subtle overflow-hidden">
+            <textarea id="extracted-text-editor" oninput="handleExtractedTextEdit()" placeholder="Extracted text from your PDF in any language will appear here. You can freely edit, translate, copy, or export it as Word, TXT, or Markdown..." class="flex-1 w-full p-6 sm:p-8 bg-transparent text-main text-sm sm:text-base leading-relaxed resize-none focus:outline-none select-text" dir="auto"></textarea>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- ================= TOAST NOTIFICATION ================= -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ================= JAVASCRIPT APPLICATION LOGIC ================= -->
+  <script>
+    // Configure PDF.js Worker
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+    // ==================== GLOBAL APPLICATION STATE ====================
+    const state = {
+      theme: localStorage.getItem('omnipdf_theme') || 'ashy',
+      mode: localStorage.getItem('omnipdf_mode') || 'dreamy',
+      sidebarOpen: true,
+      activeTab: 'open',
+      workspaceView: 'canvas', // 'canvas' | 'text'
+
+      // Document state
+      fileName: '',
+      fileSize: 0,
+      pdfBytes: null,        // Uint8Array of current PDF
+      pdfJsDoc: null,        // PDF.js document proxy
+      totalPages: 0,
+      currentPage: 1,
+      zoom: 1.15,
+
+      // Per-page extracted text cache: { [pageNum]: string }
+      extractedTexts: {},
+      textDirection: 'auto',
+
+      // Per-page annotations & drawings:
+      // { [pageNum]: { strokes: Array, textBoxes: Array } }
+      pageEdits: {},
+
+      // Active editor tool state
+      tool: 'select',        // 'select' | 'text' | 'draw' | 'highlight' | 'redact'
+      toolColor: '#2563eb',
+      toolSize: 18,
+      annoTextDir: 'ltr',
+      isDrawing: false,
+      currentStroke: null,
+      selectedTextBoxId: null
+    };
+
+    // ==================== INITIALIZATION ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      setAppTheme(state.theme, false);
+      setAppMode(state.mode, false);
+      switchSidebarTab('open');
+      setWorkspaceView('canvas');
+      setEditorTool('select');
+      setupEventListeners();
+    });
+
+    function setupEventListeners() {
+      // Sidebar toggle
+      document.getElementById('toggle-sidebar-btn').addEventListener('click', () => {
+        state.sidebarOpen = !state.sidebarOpen;
+        const sidebar = document.getElementById('sidebar-panel');
+        if (state.sidebarOpen) {
+          sidebar.classList.remove('-ml-72', 'sm:-ml-80', 'hidden');
+        } else {
+          sidebar.classList.add('hidden');
+        }
+      });
+
+      // File upload & drag-drop
+      const dropZone = document.getElementById('drop-zone');
+      const fileInput = document.getElementById('pdf-file-input');
+      const mergeInput = document.getElementById('merge-pdf-input');
+
+      dropZone.addEventListener('click', () => fileInput.click());
+      dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('border-[var(--accent)]', 'bg-elevated');
+      });
+      dropZone.addEventListener('dragleave', () => {
+        dropZone.classList.remove('border-[var(--accent)]', 'bg-elevated');
+      });
+      dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('border-[var(--accent)]', 'bg-elevated');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          handlePDFFiles(e.dataTransfer.files[0]);
+        }
+      });
+
+      fileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          handlePDFFiles(e.target.files[0]);
+          e.target.value = '';
+        }
+      });
+
+      mergeInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          mergeAnotherPDF(e.target.files[0]);
+          e.target.value = '';
+        }
+      });
+
+      // Annotation Canvas Drawing Events
+      const annoCanvas = document.getElementById('annotation-canvas');
+      annoCanvas.addEventListener('pointerdown', onCanvasPointerDown);
+      annoCanvas.addEventListener('pointermove', onCanvasPointerMove);
+      annoCanvas.addEventListener('pointerup', onCanvasPointerUp);
+      annoCanvas.addEventListener('pointerleave', onCanvasPointerUp);
+    }
+
+    // ==================== THEME & DREAMY/WRITE MODE ====================
+    function setAppTheme(theme, notify = true) {
+      state.theme = theme;
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem('omnipdf_theme', theme);
+
+      ['black', 'white', 'ashy'].forEach(t => {
+        const btn = document.getElementById(`theme-${t}-btn`);
+        if (t === theme) {
+          btn.classList.add('accent-bg', 'shadow-sm');
+          btn.classList.remove('text-sec');
+        } else {
+          btn.classList.remove('accent-bg', 'shadow-sm');
+          btn.classList.add('text-sec');
+        }
+      });
+
+      if (notify) {
+        const names = { black: 'Black Obsidian', white: 'White Studio', ashy: 'Ashy Cool' };
+        showToast(`Theme switched to ${names[theme]}`);
+      }
+    }
+
+    function setAppMode(mode, notify = true) {
+      state.mode = mode;
+      document.documentElement.setAttribute('data-mode', mode);
+      localStorage.setItem('omnipdf_mode', mode);
+
+      const dreamyBtn = document.getElementById('mode-dreamy-btn');
+      const writeBtn = document.getElementById('mode-write-btn');
+
+      if (mode === 'dreamy') {
+        dreamyBtn.classList.add('accent-bg', 'shadow-sm');
+        dreamyBtn.classList.remove('text-sec');
+        writeBtn.classList.remove('accent-bg', 'shadow-sm');
+        writeBtn.classList.add('text-sec');
+      } else {
+        writeBtn.classList.add('accent-bg', 'shadow-sm');
+        writeBtn.classList.remove('text-sec');
+        dreamyBtn.classList.remove('accent-bg', 'shadow-sm');
+        dreamyBtn.classList.add('text-sec');
+      }
+
+      if (notify) {
+        showToast(mode === 'dreamy' ? 'Dreamy ambient mode active' : 'Write focus mode active');
+      }
+    }
+
+    // ==================== NAVIGATION & VIEW SWITCHING ====================
+    function switchSidebarTab(tabId) {
+      state.activeTab = tabId;
+      document.querySelectorAll('.sidebar-tab-content').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+
+      document.querySelectorAll('.sidebar-tab-btn').forEach(btn => {
+        if (btn.dataset.tab === tabId) {
+          btn.classList.add('accent-soft');
+          btn.classList.remove('text-sec');
+        } else {
+          btn.classList.remove('accent-soft');
+          btn.classList.add('text-sec');
+        }
+      });
+
+      if (tabId === 'pages' && state.pdfJsDoc) {
+        renderPageThumbnails();
+      }
+    }
+
+    function setWorkspaceView(view) {
+      state.workspaceView = view;
+      const canvasView = document.getElementById('workspace-canvas-view');
+      const textView = document.getElementById('workspace-text-view');
+      const canvasBtn = document.getElementById('view-canvas-btn');
+      const textBtn = document.getElementById('view-text-btn');
+
+      if (view === 'canvas') {
+        canvasView.classList.remove('hidden');
+        textView.classList.add('hidden');
+        canvasBtn.classList.add('accent-bg');
+        canvasBtn.classList.remove('text-sec');
+        textBtn.classList.remove('accent-bg');
+        textBtn.classList.add('text-sec');
+      } else {
+        canvasView.classList.add('hidden');
+        textView.classList.remove('hidden');
+        textBtn.classList.add('accent-bg');
+        textBtn.classList.remove('text-sec');
+        canvasBtn.classList.remove('accent-bg');
+        canvasBtn.classList.add('text-sec');
+        refreshTextEditorView();
+      }
+    }
+
+    function openTextStudioView() {
+      setWorkspaceView('text');
+    }
+
+    // ==================== PDF LOADING & SAMPLE GENERATOR ====================
+    async function handlePDFFiles(file) {
+      if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+        showToast('Please select a valid PDF file', 'error');
+        return;
+      }
+
+      try {
+        showToast('Loading PDF & extracting Unicode text...');
+        const arrayBuffer = await file.arrayBuffer();
+        state.fileName = file.name;
+        state.fileSize = file.size;
+        state.pageEdits = {};
+        state.extractedTexts = {};
+
+        await loadPDFFromBytes(new Uint8Array(arrayBuffer));
+        showToast(`Loaded "${file.name}" (${state.totalPages} pages)`);
+      } catch (err) {
+        console.error(err);
+        showToast('Failed to read PDF file: ' + err.message, 'error');
+      }
+    }
+
+    async function loadPDFFromBytes(uint8Bytes, preservePage = false) {
+      state.pdfBytes = uint8Bytes;
+      const loadingTask = pdfjsLib.getDocument({ data: uint8Bytes.slice() });
+      state.pdfJsDoc = await loadingTask.promise;
+      state.totalPages = state.pdfJsDoc.numPages;
+
+      if (!preservePage || state.currentPage > state.totalPages) {
+        state.currentPage = 1;
+      }
+
+      // Update UI metadata
+      document.getElementById('empty-state-card').classList.add('hidden');
+      document.getElementById('pdf-stage-container').classList.remove('hidden');
+      document.getElementById('doc-title-display').textContent = state.fileName || 'Untitled Document.pdf';
+      document.getElementById('doc-info-card').classList.remove('hidden');
+      document.getElementById('info-filename').textContent = state.fileName;
+      document.getElementById('info-filesize').textContent = formatBytes(state.fileSize);
+      document.getElementById('info-page-count').textContent = `${state.totalPages} pages`;
+      document.getElementById('total-pages-num').textContent = state.totalPages;
+
+      // Extract text for all pages in background
+      await extractAllPagesText();
+
+      // Render active page
+      await renderCurrentPage();
+
+      if (state.activeTab === 'pages') {
+        renderPageThumbnails();
+      }
+      if (state.workspaceView === 'text') {
+        refreshTextEditorView();
+      }
+    }
+
+    // Generates a rich multi-language sample PDF using high-DPI canvas -> pdf-lib
+    async function generateSampleMultiLangPDF() {
+      try {
+        showToast('Generating Universal Multi-Language Sample PDF...');
+        const { PDFDocument } = PDFLib;
+        const pdfDoc = await PDFDocument.create();
+
+        const samples = [
+          {
+            title: 'OmniPDF Studio — Universal Multi-Language Document (Page 1)',
+            blocks: [
+              { lang: 'English (Latin)', text: 'Welcome to OmniPDF Studio! Edit, convert, and extract text in any world language seamlessly.' },
+              { lang: 'Bengali (বাংলা)', text: 'ওমনি-পিডিএফ স্টুডিওতে স্বাগতম! যেকোনো ভাষার পিডিএফ ফাইল সহজেই এডিট এবং ওয়ার্ড বা ছবিতে রূপান্তর করুন।' },
+              { lang: 'Arabic (العربية - RTL)', text: 'مرحبًا بك في OmniPDF Studio! قم بتحرير وتحويل ملفات PDF بأي لغة بسهولة تامة.' },
+              { lang: 'Hindi (हिन्दी)', text: 'ओमनी-पीडीएफ स्टूडियो में आपका स्वागत है! किसी भी भाषा की पीडीएफ फाइल को आसानी से संपादित करें।' },
+              { lang: 'Japanese (日本語)', text: 'OmniPDF Studioへようこそ！あらゆる言語のPDFを簡単に編集・変換できます。' }
+            ]
+          },
+          {
+            title: 'OmniPDF Studio — Global Scripts & Export Test (Page 2)',
+            blocks: [
+              { lang: 'Chinese (简体中文)', text: '欢迎使用 OmniPDF Studio！支持所有语言文字提取、注释和格式转换。' },
+              { lang: 'Korean (한국어)', text: 'OmniPDF Studio에 오신 것을 환영합니다! 모든 언어의 PDF를 손쉽게 편집하고 변환하세요.' },
+              { lang: 'Russian (Русский)', text: 'Добро пожаловать в OmniPDF Studio! Редактируйте и конвертируйте PDF на любом языке.' },
+              { lang: 'Tip', text: 'Try switching between Dreamy & Write modes, or export this PDF to Word (.doc), PNG, JPEG, or TXT!' }
+            ]
+          }
+        ];
+
+        for (const pageData of samples) {
+          const canvas = document.createElement('canvas');
+          canvas.width = 1240;
+          canvas.height = 1754;
+          const ctx = canvas.getContext('2d');
+
+          // Crisp white paper background
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+          // Top Accent Header Banner
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(0, 0, canvas.width, 150);
+
+          ctx.fillStyle = '#38bdf8';
+          ctx.font = 'bold 34px Inter, sans-serif';
+          ctx.fillText(pageData.title, 70, 92);
+
+          let yPos = 240;
+          for (const b of pageData.blocks) {
+            // Card container
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(65, yPos - 40, canvas.width - 130, 210);
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(65, yPos - 40, canvas.width - 130, 210);
+
+            ctx.fillStyle = '#0284c7';
+            ctx.font = 'bold 24px Inter, sans-serif';
+            ctx.fillText(b.lang, 95, yPos);
+
+            ctx.fillStyle = '#0f172a';
+            ctx.font = '30px "Noto Sans Bengali", "Noto Naskh Arabic", "Noto Sans Devanagari", "Noto Sans JP", Inter, sans-serif';
+            wrapCanvasText(ctx, b.text, 95, yPos + 55, canvas.width - 190, 44);
+
+            yPos += 255;
+          }
+
+          const pngDataUrl = canvas.toDataURL('image/png');
+          const pngImage = await pdfDoc.embedPng(pngDataUrl);
+          const page = pdfDoc.addPage([595.28, 841.89]); // A4
+          page.drawImage(pngImage, { x: 0, y: 0, width: 595.28, height: 841.89 });
+        }
+
+        const pdfBytes = await pdfDoc.save();
+        state.fileName = 'Universal_MultiLanguage_Sample.pdf';
+        state.fileSize = pdfBytes.byteLength;
+        state.pageEdits = {};
+        state.extractedTexts = {};
+
+        await loadPDFFromBytes(pdfBytes);
+
+        // Pre-populate crisp searchable text layer for sample pages
+        state.extractedTexts[1] = samples[0].blocks.map(b => `[${b.lang}]\n${b.text}`).join('\n\n');
+        state.extractedTexts[2] = samples[1].blocks.map(b => `[${b.lang}]\n${b.text}`).join('\n\n');
+        if (state.workspaceView === 'text') refreshTextEditorView();
+
+        showToast('Sample Multi-Language PDF ready!');
+      } catch (err) {
+        console.error(err);
+        showToast('Error generating sample PDF', 'error');
+      }
+    }
+
+    function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
+      const words = text.split(' ');
+      let line = '';
+      for (let n = 0; n < words.length; n++) {
+        const testLine = line + words[n] + ' ';
+        const metrics = ctx.measureText(testLine);
+        if (metrics.width > maxWidth && n > 0) {
+          ctx.fillText(line, x, y);
+          line = words[n] + ' ';
+          y += lineHeight;
+        } else {
+          line = testLine;
+        }
+      }
+      ctx.fillText(line, x, y);
+    }
+
+    // ==================== RENDERING PDF PAGE & OVERLAYS ====================
+    async function renderCurrentPage() {
+      if (!state.pdfJsDoc) return;
+
+      document.getElementById('current-page-num').textContent = state.currentPage;
+      document.getElementById('zoom-level-label').textContent = `${Math.round(state.zoom * 100)}%`;
+
+      const page = await state.pdfJsDoc.getPage(state.currentPage);
+      const viewport = page.getViewport({ scale: state.zoom });
+
+      const pdfCanvas = document.getElementById('pdf-render-canvas');
+      const annoCanvas = document.getElementById('annotation-canvas');
+      const textLayer = document.getElementById('text-annotations-layer');
+
+      // High-DPI crisp rendering
+      const dpr = window.devicePixelRatio || 1;
+      pdfCanvas.width = Math.floor(viewport.width * dpr);
+      pdfCanvas.height = Math.floor(viewport.height * dpr);
+      pdfCanvas.style.width = `${Math.floor(viewport.width)}px`;
+      pdfCanvas.style.height = `${Math.floor(viewport.height)}px`;
+
+      annoCanvas.width = Math.floor(viewport.width);
+      annoCanvas.height = Math.floor(viewport.height);
+      annoCanvas.style.width = `${Math.floor(viewport.width)}px`;
+      annoCanvas.style.height = `${Math.floor(viewport.height)}px`;
+
+      textLayer.style.width = `${Math.floor(viewport.width)}px`;
+      textLayer.style.height = `${Math.floor(viewport.height)}px`;
+
+      const ctx = pdfCanvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      await page.render({ canvasContext: ctx, viewport }).promise;
+
+      // Redraw annotations & text boxes for this page
+      redrawPageAnnotations();
+      renderTextBoxesDOM();
+    }
+
+    function changePage(delta) {
+      if (!state.pdfJsDoc) return;
+      const next = state.currentPage + delta;
+      if (next >= 1 && next <= state.totalPages) {
+        state.currentPage = next;
+        renderCurrentPage();
+        if (state.workspaceView === 'text') refreshTextEditorView();
+      }
+    }
+
+    function adjustZoom(delta) {
+      if (!state.pdfJsDoc) return;
+      state.zoom = Math.min(3.0, Math.max(0.4, +(state.zoom + delta).toFixed(2)));
+      renderCurrentPage();
+    }
+
+    function resetZoom() {
+      if (!state.pdfJsDoc) return;
+      state.zoom = 1.15;
+      renderCurrentPage();
+    }
+
+    // ==================== PAGE ORGANIZER (ROTATE, DELETE, REORDER, MERGE) ====================
+    async function renderPageThumbnails() {
+      const container = document.getElementById('thumbnails-container');
+      if (!state.pdfJsDoc) return;
+
+      container.innerHTML = '';
+      for (let i = 1; i <= state.totalPages; i++) {
+        const page = await state.pdfJsDoc.getPage(i);
+        const viewport = page.getViewport({ scale: 0.24 });
+
+        const card = document.createElement('div');
+        card.className = `p-2.5 rounded-2xl border transition flex items-center gap-3 cursor-pointer ${
+          i === state.currentPage ? 'border-[var(--accent)] bg-elevated' : 'border-subtle bg-input/50 hover:bg-elevated'
+        }`;
+
+        const thumbCanvas = document.createElement('canvas');
+        thumbCanvas.width = viewport.width;
+        thumbCanvas.height = viewport.height;
+        thumbCanvas.className = 'rounded border border-subtle bg-white shrink-0';
+        await page.render({ canvasContext: thumbCanvas.getContext('2d'), viewport }).promise;
+
+        const infoDiv = document.createElement('div');
+        infoDiv.className = 'flex-1 min-w-0 space-y-2';
+        infoDiv.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold">Page ${i}</span>
+            ${i === state.currentPage ? '<span class="text-[10px] px-1.5 py-0.5 rounded accent-soft font-semibold">Active</span>' : ''}
+          </div>
+          <div class="flex items-center gap-1 flex-wrap">
+            <button onclick="event.stopPropagation(); rotatePDFPage(${i}, 90)" title="Rotate 90°" class="p-1.5 rounded-lg bg-input hover:accent-bg text-[11px] transition">
+              <i class="fa-solid fa-rotate-right"></i>
+            </button>
+            <button onclick="event.stopPropagation(); movePDFPage(${i}, -1)" title="Move Up" ${i === 1 ? 'disabled' : ''} class="p-1.5 rounded-lg bg-input hover:accent-bg disabled:opacity-30 text-[11px] transition">
+              <i class="fa-solid fa-arrow-up"></i>
+            </button>
+            <button onclick="event.stopPropagation(); movePDFPage(${i}, 1)" title="Move Down" ${i === state.totalPages ? 'disabled' : ''} class="p-1.5 rounded-lg bg-input hover:accent-bg disabled:opacity-30 text-[11px] transition">
+              <i class="fa-solid fa-arrow-down"></i>
+            </button>
+            <button onclick="event.stopPropagation(); deletePDFPage(${i})" title="Delete Page" ${state.totalPages <= 1 ? 'disabled' : ''} class="p-1.5 rounded-lg bg-input hover:bg-red-500/20 hover:text-red-400 disabled:opacity-30 text-[11px] transition">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </div>
+        `;
+
+        card.addEventListener('click', () => {
+          state.currentPage = i;
+          renderCurrentPage();
+          renderPageThumbnails();
+        });
+
+        card.appendChild(thumbCanvas);
+        card.appendChild(infoDiv);
+        container.appendChild(card);
+      }
+    }
+
+    async function rotatePDFPage(pageNum, degreesToAdd) {
+      try {
+        const { PDFDocument, degrees } = PDFLib;
+        const pdfDoc = await PDFDocument.load(state.pdfBytes);
+        const page = pdfDoc.getPage(pageNum - 1);
+        const currentRot = page.getRotation().angle;
+        page.setRotation(degrees((currentRot + degreesToAdd) % 360));
+        const updatedBytes = await pdfDoc.save();
+        await loadPDFFromBytes(updatedBytes, true);
+        showToast(`Rotated Page ${pageNum} by 90°`);
+      } catch (err) {
+        showToast('Could not rotate page: ' + err.message, 'error');
+      }
+    }
+
+    async function deletePDFPage(pageNum) {
+      if (state.totalPages <= 1) return;
+      try {
+        const { PDFDocument } = PDFLib;
+        const pdfDoc = await PDFDocument.load(state.pdfBytes);
+        pdfDoc.removePage(pageNum - 1);
+        const updatedBytes = await pdfDoc.save();
+        await loadPDFFromBytes(updatedBytes, true);
+        showToast(`Deleted Page ${pageNum}`);
+      } catch (err) {
+        showToast('Could not delete page: ' + err.message, 'error');
+      }
+    }
+
+    async function movePDFPage(pageNum, direction) {
+      const targetIndex = pageNum - 1 + direction;
+      if (targetIndex < 0 || targetIndex >= state.totalPages) return;
+
+      try {
+        const { PDFDocument } = PDFLib;
+        const srcDoc = await PDFDocument.load(state.pdfBytes);
+        const newDoc = await PDFDocument.create();
+
+        const indices = Array.from({ length: state.totalPages }, (_, idx) => idx);
+        const temp = indices[pageNum - 1];
+        indices[pageNum - 1] = indices[targetIndex];
+        indices[targetIndex] = temp;
+
+        const copiedPages = await newDoc.copyPages(srcDoc, indices);
+        copiedPages.forEach(p => newDoc.addPage(p));
+
+        const updatedBytes = await newDoc.save();
+        state.currentPage = targetIndex + 1;
+        await loadPDFFromBytes(updatedBytes, true);
+        showToast(`Moved page to position ${targetIndex + 1}`);
+      } catch (err) {
+        showToast('Could not reorder page: ' + err.message, 'error');
+      }
+    }
+
+    async function mergeAnotherPDF(file) {
+      if (!state.pdfBytes) {
+        handlePDFFiles(file);
+        return;
+      }
+      try {
+        showToast(`Merging "${file.name}"...`);
+        const { PDFDocument } = PDFLib;
+        const baseDoc = await PDFDocument.load(state.pdfBytes);
+        const extraBytes = await file.arrayBuffer();
+        const extraDoc = await PDFDocument.load(extraBytes);
+
+        const copiedPages = await baseDoc.copyPages(extraDoc, extraDoc.getPageIndices());
+        copiedPages.forEach(p => baseDoc.addPage(p));
+
+        const mergedBytes = await baseDoc.save();
+        await loadPDFFromBytes(mergedBytes, true);
+        showToast(`Merged ${copiedPages.length} pages from "${file.name}"`);
+      } catch (err) {
+        showToast('Merge failed: ' + err.message, 'error');
+      }
+    }
+
+    // ==================== PDF EDITOR & ANNOTATIONS (UNICODE SAFE) ====================
+    function ensurePageEdits(pageNum) {
+      if (!state.pageEdits[pageNum]) {
+        state.pageEdits[pageNum] = { strokes: [], textBoxes: [] };
+      }
+      return state.pageEdits[pageNum];
+    }
+
+    function setEditorTool(tool) {
+      state.tool = tool;
+      document.querySelectorAll('.editor-tool-btn').forEach(btn => {
+        if (btn.dataset.tool === tool) {
+          btn.classList.add('accent-bg');
+          btn.classList.remove('bg-elevated');
+        } else {
+          btn.classList.remove('accent-bg');
+          btn.classList.add('bg-elevated');
+        }
+      });
+
+      const annoCanvas = document.getElementById('annotation-canvas');
+      annoCanvas.style.cursor = tool === 'select' ? 'default' : 'crosshair';
+    }
+
+    function setToolColor(color) {
+      state.toolColor = color;
+      document.getElementById('custom-color-picker').value = color;
+      if (state.selectedTextBoxId) {
+        const edits = ensurePageEdits(state.currentPage);
+        const tb = edits.textBoxes.find(t => t.id === state.selectedTextBoxId);
+        if (tb) {
+          tb.color = color;
+          renderTextBoxesDOM();
+        }
+      }
+    }
+
+    function updateToolSize(val) {
+      state.toolSize = parseInt(val, 10);
+      document.getElementById('brush-size-label').textContent = `${val}px`;
+      if (state.selectedTextBoxId) {
+        const edits = ensurePageEdits(state.currentPage);
+        const tb = edits.textBoxes.find(t => t.id === state.selectedTextBoxId);
+        if (tb) {
+          tb.fontSize = state.toolSize;
+          renderTextBoxesDOM();
+        }
+      }
+    }
+
+    function toggleTextBoxDir() {
+      state.annoTextDir = state.annoTextDir === 'ltr' ? 'rtl' : 'ltr';
+      const btn = document.getElementById('anno-dir-btn');
+      const input = document.getElementById('anno-text-input');
+      btn.textContent = state.annoTextDir === 'ltr' ? 'LTR →' : '← RTL';
+      input.dir = state.annoTextDir;
+    }
+
+    function addTextBoxToCenter(customX = null, customY = null) {
+      if (!state.pdfJsDoc) {
+        showToast('Please open or load a PDF first', 'error');
+        return;
+      }
+      const input = document.getElementById('anno-text-input');
+      const text = input.value.trim() || 'Sample Text / বাংলা / العربية';
+      const edits = ensurePageEdits(state.currentPage);
+
+      const id = 'tb_' + Date.now();
+      edits.textBoxes.push({
+        id,
+        text,
+        // Store normalized coordinates (0..1) so zooming preserves exact position
+        nx: customX !== null ? customX : 0.22,
+        ny: customY !== null ? customY : 0.25,
+        color: state.toolColor,
+        fontSize: state.toolSize,
+        dir: state.annoTextDir
+      });
+
+      state.selectedTextBoxId = id;
+      setEditorTool('select');
+      renderTextBoxesDOM();
+      showToast('Text added! Drag to position or double-click to edit.');
+    }
+
+    function renderTextBoxesDOM() {
+      const layer = document.getElementById('text-annotations-layer');
+      const annoCanvas = document.getElementById('annotation-canvas');
+      layer.innerHTML = '';
+
+      const edits = ensurePageEdits(state.currentPage);
+      const cw = annoCanvas.width;
+      const ch = annoCanvas.height;
+
+      edits.textBoxes.forEach(tb => {
+        const el = document.createElement('div');
+        el.className = `text-annotation-box pointer-events-auto ${tb.id === state.selectedTextBoxId ? 'selected' : ''}`;
+        el.style.left = `${tb.nx * cw}px`;
+        el.style.top = `${tb.ny * ch}px`;
+        el.style.color = tb.color;
+        el.style.fontSize = `${Math.max(10, tb.fontSize * (state.zoom / 1.15))}px`;
+        el.style.fontFamily = 'var(--font-universal)';
+        el.dir = tb.dir || 'auto';
+        el.textContent = tb.text;
+
+        // Dragging logic
+        el.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          state.selectedTextBoxId = tb.id;
+          renderTextBoxesDOM();
+
+          const startX = e.clientX;
+          const startY = e.clientY;
+          const origNx = tb.nx;
+          const origNy = tb.ny;
+
+          const onMove = (moveEvt) => {
+            const dx = (moveEvt.clientX - startX) / cw;
+            const dy = (moveEvt.clientY - startY) / ch;
+            tb.nx = Math.min(0.95, Math.max(0, origNx + dx));
+            tb.ny = Math.min(0.95, Math.max(0, origNy + dy));
+            el.style.left = `${tb.nx * cw}px`;
+            el.style.top = `${tb.ny * ch}px`;
+          };
+
+          const onUp = () => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+          };
+
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp);
+        });
+
+        // Double-click inline editing
+        el.addEventListener('dblclick', (e) => {
+          e.stopPropagation();
+          el.contentEditable = 'true';
+          el.focus();
+          el.addEventListener('blur', () => {
+            el.contentEditable = 'false';
+            tb.text = el.textContent;
+          }, { once: true });
+        });
+
+        layer.appendChild(el);
+      });
+    }
+
+    function onCanvasPointerDown(e) {
+      if (!state.pdfJsDoc) return;
+      const rect = e.target.getBoundingClientRect();
+      const nx = (e.clientX - rect.left) / rect.width;
+      const ny = (e.clientY - rect.top) / rect.height;
+
+      if (state.tool === 'text') {
+        addTextBoxToCenter(nx, ny);
+        return;
+      }
+
+      if (state.tool === 'select') {
+        state.selectedTextBoxId = null;
+        renderTextBoxesDOM();
+        return;
+      }
+
+      if (['draw', 'highlight', 'redact'].includes(state.tool)) {
+        state.isDrawing = true;
+        const edits = ensurePageEdits(state.currentPage);
+        state.currentStroke = {
+          type: state.tool,
+          color: state.tool === 'redact' ? '#ffffff' : state.toolColor,
+          size: state.tool === 'highlight' ? state.toolSize * 1.6 : (state.tool === 'redact' ? state.toolSize * 1.8 : Math.max(2, state.toolSize / 4)),
+          points: [{ nx, ny }]
+        };
+        edits.strokes.push(state.currentStroke);
+      }
+    }
+
+    function onCanvasPointerMove(e) {
+      if (!state.isDrawing || !state.currentStroke) return;
+      const rect = e.target.getBoundingClientRect();
+      const nx = (e.clientX - rect.left) / rect.width;
+      const ny = (e.clientY - rect.top) / rect.height;
+      state.currentStroke.points.push({ nx, ny });
+      redrawPageAnnotations();
+    }
+
+    function onCanvasPointerUp() {
+      state.isDrawing = false;
+      state.currentStroke = null;
+    }
+
+    function redrawPageAnnotations() {
+      const canvas = document.getElementById('annotation-canvas');
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const edits = ensurePageEdits(state.currentPage);
+      drawStrokesOnContext(ctx, edits.strokes, canvas.width, canvas.height);
+    }
+
+    function drawStrokesOnContext(ctx, strokes, width, height) {
+      strokes.forEach(stroke => {
+        if (!stroke.points || stroke.points.length === 0) return;
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = stroke.size;
+        ctx.strokeStyle = stroke.color;
+
+        if (stroke.type === 'highlight') {
+          ctx.globalAlpha = 0.35;
+        } else {
+          ctx.globalAlpha = 1.0;
+        }
+
+        ctx.beginPath();
+        stroke.points.forEach((pt, idx) => {
+          const x = pt.nx * width;
+          const y = pt.ny * height;
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+        ctx.restore();
+      });
+    }
+
+    function undoLastPageEdit() {
+      const edits = ensurePageEdits(state.currentPage);
+      if (edits.strokes.length > 0) {
+        edits.strokes.pop();
+        redrawPageAnnotations();
+        showToast('Undid last stroke');
+      } else if (edits.textBoxes.length > 0) {
+        edits.textBoxes.pop();
+        renderTextBoxesDOM();
+        showToast('Removed last text box');
+      }
+    }
+
+    function clearCurrentPageEdits() {
+      state.pageEdits[state.currentPage] = { strokes: [], textBoxes: [] };
+      redrawPageAnnotations();
+      renderTextBoxesDOM();
+      showToast('Cleared annotations on current page');
+    }
+
+    // ==================== TEXT EXTRACTION, COPY & TESSERACT OCR ====================
+    async function extractAllPagesText() {
+      if (!state.pdfJsDoc) return;
+      for (let i = 1; i <= state.totalPages; i++) {
+        if (!state.extractedTexts[i]) {
+          const page = await state.pdfJsDoc.getPage(i);
+          const textContent = await page.getTextContent();
+          // Reconstruct lines respecting Y-coordinate breaks for accurate multi-script reading
+          let lastY = null;
+          let pageStr = '';
+          for (const item of textContent.items) {
+            const currentY = item.transform ? item.transform[5] : null;
+            if (lastY !== null && currentY !== null && Math.abs(currentY - lastY) > 6) {
+              pageStr += '\n';
+            } else if (pageStr.length > 0 && !pageStr.endsWith(' ') && !pageStr.endsWith('\n')) {
+              pageStr += ' ';
+            }
+            pageStr += item.str;
+            lastY = currentY;
+          }
+          state.extractedTexts[i] = pageStr.trim();
+        }
+      }
+    }
+
+    function refreshTextEditorView() {
+      const scope = document.getElementById('text-scope-select').value;
+      const textarea = document.getElementById('extracted-text-editor');
+
+      if (!state.pdfJsDoc) {
+        textarea.value = '';
+        updateTextStats('');
+        return;
+      }
+
+      let content = '';
+      if (scope === 'page') {
+        content = state.extractedTexts[state.currentPage] || '';
+      } else {
+        const parts = [];
+        for (let i = 1; i <= state.totalPages; i++) {
+          parts.push(`--- Page ${i} ---\n${state.extractedTexts[i] || ''}`);
+        }
+        content = parts.join('\n\n');
+      }
+
+      textarea.value = content;
+      updateTextStats(content);
+    }
+
+    function handleExtractedTextEdit() {
+      const scope = document.getElementById('text-scope-select').value;
+      const val = document.getElementById('extracted-text-editor').value;
+      if (scope === 'page' && state.pdfJsDoc) {
+        state.extractedTexts[state.currentPage] = val;
+      }
+      updateTextStats(val);
+    }
+
+    function updateTextStats(text) {
+      const chars = text.length;
+      const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+      document.getElementById('text-stats-badge').textContent = `${words} words · ${chars} chars`;
+    }
+
+    function toggleTextEditorDirection() {
+      const textarea = document.getElementById('extracted-text-editor');
+      const btn = document.getElementById('text-dir-toggle').querySelector('span');
+      if (state.textDirection === 'auto') {
+        state.textDirection = 'rtl';
+        textarea.dir = 'rtl';
+        btn.textContent = 'RTL (العربية/اردو)';
+      } else if (state.textDirection === 'rtl') {
+        state.textDirection = 'ltr';
+        textarea.dir = 'ltr';
+        btn.textContent = 'LTR (Left-to-Right)';
+      } else {
+        state.textDirection = 'auto';
+        textarea.dir = 'auto';
+        btn.textContent = 'Auto / LTR';
+      }
+    }
+
+    function copyExtractedText(mode) {
+      if (!state.pdfJsDoc) {
+        showToast('Open a PDF first to copy text', 'error');
+        return;
+      }
+      let textToCopy = '';
+      if (mode === 'page') {
+        textToCopy = state.extractedTexts[state.currentPage] || '';
+      } else {
+        const all = [];
+        for (let i = 1; i <= state.totalPages; i++) {
+          all.push(state.extractedTexts[i] || '');
+        }
+        textToCopy = all.join('\n\n');
+      }
+
+      if (!textToCopy.trim()) {
+        showToast('No selectable text found on this page — try running AI OCR!', 'error');
+        return;
+      }
+
+      copyStringToClipboard(textToCopy);
+      showToast(mode === 'page' ? `Copied Page ${state.currentPage} text!` : 'Copied entire PDF text!');
+    }
+
+    function copyEditorTextarea() {
+      const val = document.getElementById('extracted-text-editor').value;
+      if (!val.trim()) {
+        showToast('Nothing to copy yet', 'error');
+        return;
+      }
+      copyStringToClipboard(val);
+      showToast('Copied text to clipboard!');
+    }
+
+    function copyStringToClipboard(str) {
+      const helper = document.createElement('textarea');
+      helper.value = str;
+      helper.style.position = 'fixed';
+      helper.style.opacity = '0';
+      document.body.appendChild(helper);
+      helper.select();
+      document.execCommand('copy');
+      document.body.removeChild(helper);
+    }
+
+    // Tesseract.js Multi-Language OCR on Current Page Canvas
+    async function runOCRCurrentPage() {
+      if (!state.pdfJsDoc) {
+        showToast('Please load a PDF first', 'error');
+        return;
+      }
+
+      const lang = document.getElementById('ocr-lang-select').value;
+      const btn = document.getElementById('run-ocr-btn');
+      const progressBox = document.getElementById('ocr-progress-box');
+      const statusText = document.getElementById('ocr-status-text');
+      const percentText = document.getElementById('ocr-percent-text');
+      const progressBar = document.getElementById('ocr-progress-bar');
+
+      try {
+        btn.disabled = true;
+        progressBox.classList.remove('hidden');
+        statusText.textContent = `Loading ${lang.toUpperCase()} OCR model...`;
+
+        // Render high-res temporary canvas of current page for clean OCR
+        const page = await state.pdfJsDoc.getPage(state.currentPage);
+        const viewport = page.getViewport({ scale: 2.0 });
+        const ocrCanvas = document.createElement('canvas');
+        ocrCanvas.width = viewport.width;
+        ocrCanvas.height = viewport.height;
+        await page.render({ canvasContext: ocrCanvas.getContext('2d'), viewport }).promise;
+
+        const worker = await Tesseract.createWorker(lang, 1, {
+          logger: m => {
+            if (m.status) statusText.textContent = m.status;
+            if (typeof m.progress === 'number') {
+              const pct = Math.round(m.progress * 100);
+              percentText.textContent = `${pct}%`;
+              progressBar.style.width = `${pct}%`;
+            }
+          }
+        });
+
+        const { data: { text } } = await worker.recognize(ocrCanvas);
+        await worker.terminate();
+
+        state.extractedTexts[state.currentPage] = text.trim();
+        setWorkspaceView('text');
+        document.getElementById('text-scope-select').value = 'page';
+        refreshTextEditorView();
+        showToast(`OCR extracted ${text.trim().length} characters!`);
+      } catch (err) {
+        console.error(err);
+        showToast('OCR failed: ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        setTimeout(() => progressBox.classList.add('hidden'), 1500);
+      }
+    }
+
+    // ==================== CONVERT & EXPORT HUB ====================
+    function getExportBaseName() {
+      return (state.fileName || 'OmniPDF_Document').replace(/\.pdf$/i, '');
+    }
+
+    function getTargetPageIndices() {
+      const scope = document.getElementById('export-scope-select').value;
+      if (scope === 'current') return [state.currentPage];
+      return Array.from({ length: state.totalPages }, (_, i) => i + 1);
+    }
+
+    // 1. Export to Word (.doc HTML-Word MIME package supporting full Unicode RTL/LTR)
+    function exportToWord() {
+      if (!state.pdfJsDoc) return showToast('Load a PDF first', 'error');
+      const pages = getTargetPageIndices();
+
+      let htmlSections = '';
+      pages.forEach(pNum => {
+        const rawText = (state.extractedTexts[pNum] || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const paragraphs = rawText.split('\n').map(line => `<p dir="auto" style="margin:0 0 8pt 0; font-size:12pt; line-height:1.5;">${line || '&nbsp;'}</p>`).join('');
+        htmlSections += `
+          <div style="page-break-after: always; margin-bottom: 24pt;">
+            <h3 style="color:#2563eb; border-bottom:1px solid #cbd5e1; padding-bottom:4pt;">Page ${pNum}</h3>
+            ${paragraphs}
+          </div>
+        `;
+      });
+
+      const wordDocumentHTML = `
+        <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+        <head><meta charset='utf-8'><title>${getExportBaseName()}</title></head>
+        <body style="font-family: 'Noto Sans Bengali', 'Noto Naskh Arabic', 'Noto Sans Devanagari', 'Segoe UI', Arial, sans-serif;">
+          ${htmlSections}
+        </body>
+        </html>
+      `;
+
+      const blob = new Blob(['\ufeff', wordDocumentHTML], { type: 'application/msword;charset=utf-8' });
+      triggerDownload(blob, `${getExportBaseName()}.doc`);
+      showToast('Converted & downloaded Word (.doc) file!');
+    }
+
+    // 2. Export to PNG or JPEG (Single Image or ZIP archive for multiple pages)
+    async function exportToImages(format) {
+      if (!state.pdfJsDoc) return showToast('Load a PDF first', 'error');
+      const pages = getTargetPageIndices();
+      const scale = format === 'png'
+        ? parseFloat(document.getElementById('png-scale-select').value)
+        : 2.0;
+      const quality = parseFloat(document.getElementById('jpeg-quality-select').value);
+      const mime = format === 'png' ? 'image/png' : 'image/jpeg';
+
+      showToast(`Rendering ${pages.length} page(s) to ${format.toUpperCase()}...`);
+
+      const renderCompositePage = async (pNum) => {
+        const page = await state.pdfJsDoc.getPage(pNum);
+        const viewport = page.getViewport({ scale });
+        const canvas = document.createElement('canvas');
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        const ctx = canvas.getContext('2d');
+
+        // White background for JPEG transparency safety
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        await page.render({ canvasContext: ctx, viewport }).promise;
+
+        // Burn in any user annotations/text boxes
+        burnAnnotationsToCanvas(ctx, pNum, canvas.width, canvas.height, scale);
+
+        return canvas.toDataURL(mime, quality);
+      };
+
+      if (pages.length === 1) {
+        const dataUrl = await renderCompositePage(pages[0]);
+        const res = await fetch(dataUrl);
+        const blob = await res.blob();
+        triggerDownload(blob, `${getExportBaseName()}_page_${pages[0]}.${format}`);
+        showToast(`Downloaded Page ${pages[0]} as ${format.toUpperCase()}!`);
+      } else {
+        const zip = new JSZip();
+        for (const pNum of pages) {
+          const dataUrl = await renderCompositePage(pNum);
+          const base64Data = dataUrl.split(',')[1];
+          zip.file(`${getExportBaseName()}_page_${String(pNum).padStart(3, '0')}.${format}`, base64Data, { base64: true });
+        }
+        const zipBlob = await zip.generateAsync({ type: 'blob' });
+        triggerDownload(zipBlob, `${getExportBaseName()}_${format.toUpperCase()}_pages.zip`);
+        showToast(`Downloaded ${pages.length} ${format.toUpperCase()} images in ZIP!`);
+      }
+    }
+
+    // 3. Export to UTF-8 TXT (with BOM so Bengali, Arabic, CJK open properly everywhere)
+    function exportToTxt() {
+      if (!state.pdfJsDoc) return showToast('Load a PDF first', 'error');
+      const pages = getTargetPageIndices();
+      const content = pages.map(p => `=== Page ${p} ===\n${state.extractedTexts[p] || ''}`).join('\n\n');
+      const blob = new Blob(['\ufeff', content], { type: 'text/plain;charset=utf-8' });
+      triggerDownload(blob, `${getExportBaseName()}.txt`);
+      showToast('Exported UTF-8 TXT file!');
+    }
+
+    // 4. Export to HTML
+    function exportToHTML() {
+      if (!state.pdfJsDoc) return showToast('Load a PDF first', 'error');
+      const pages = getTargetPageIndices();
+      const body = pages.map(p => `<section><h2>Page ${p}</h2><pre style="white-space:pre-wrap;font-family:inherit;" dir="auto">${escapeHtml(state.extractedTexts[p] || '')}</pre></section>`).join('<hr/>');
+      const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>${getExportBaseName()}</title><style>body{font-family:system-ui,sans-serif;max-width:800px;margin:2rem auto;padding:0 1rem;line-height:1.6;}</style></head><body>${body}</body></html>`;
+      triggerDownload(new Blob([html], { type: 'text/html;charset=utf-8' }), `${getExportBaseName()}.html`);
+      showToast('Exported HTML document!');
+    }
+
+    // 5. Export to Markdown
+    function exportToMarkdown() {
+      if (!state.pdfJsDoc) return showToast('Load a PDF first', 'error');
+      const pages = getTargetPageIndices();
+      const md = pages.map(p => `## Page ${p}\n\n${state.extractedTexts[p] || ''}`).join('\n\n---\n\n');
+      triggerDownload(new Blob(['\ufeff', md], { type: 'text/markdown;charset=utf-8' }), `${getExportBaseName()}.md`);
+      showToast('Exported Markdown (.md) file!');
+    }
+
+    // 6. Export to JSON
+    function exportToJSON() {
+      if (!state.pdfJsDoc) return showToast('Load a PDF first', 'error');
+      const pages = getTargetPageIndices();
+      const payload = {
+        fileName: state.fileName,
+        exportedAt: new Date().toISOString(),
+        totalPages: state.totalPages,
+        pages: pages.map(p => ({ page: p, text: state.extractedTexts[p] || '' }))
+      };
+      triggerDownload(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' }), `${getExportBaseName()}.json`);
+      showToast('Exported structured JSON!');
+    }
+
+    // 7. Export Edited & Annotated PDF (Embeds Unicode annotations via high-DPI transparent PNG overlay so ALL scripts export without WinAnsi errors)
+    async function exportEditedPDF() {
+      if (!state.pdfJsDoc || !state.pdfBytes) return showToast('Load a PDF first', 'error');
+
+      try {
+        showToast('Compiling edited PDF with Unicode overlays...');
+        const { PDFDocument } = PDFLib;
+        const pdfDoc = await PDFDocument.load(state.pdfBytes);
+        const pages = pdfDoc.getPages();
+
+        for (let i = 0; i < pages.length; i++) {
+          const pageNum = i + 1;
+          const edits = state.pageEdits[pageNum];
+          if (!edits || (edits.strokes.length === 0 && edits.textBoxes.length === 0)) continue;
+
+          const pdfPage = pages[i];
+          const { width, height } = pdfPage.getSize();
+
+          // Create high-DPI transparent overlay canvas matching PDF page aspect ratio
+          const scaleFactor = 2.5;
+          const overlayCanvas = document.createElement('canvas');
+          overlayCanvas.width = Math.round(width * scaleFactor);
+          overlayCanvas.height = Math.round(height * scaleFactor);
+          const ctx = overlayCanvas.getContext('2d');
+
+          burnAnnotationsToCanvas(ctx, pageNum, overlayCanvas.width, overlayCanvas.height, scaleFactor);
+
+          const pngUrl = overlayCanvas.toDataURL('image/png');
+          const pngImage = await pdfDoc.embedPng(pngUrl);
+          pdfPage.drawImage(pngImage, { x: 0, y: 0, width, height });
+        }
+
+        const finalBytes = await pdfDoc.save();
+        triggerDownload(new Blob([finalBytes], { type: 'application/pdf' }), `${getExportBaseName()}_edited.pdf`);
+        showToast('Saved & downloaded edited PDF!');
+      } catch (err) {
+        console.error(err);
+        showToast('Failed to export PDF: ' + err.message, 'error');
+      }
+    }
+
+    function burnAnnotationsToCanvas(ctx, pageNum, canvasW, canvasH, scaleFactor) {
+      const edits = state.pageEdits[pageNum];
+      if (!edits) return;
+
+      // 1. Draw freehand strokes, highlights, redactions
+      const scaledStrokes = edits.strokes.map(s => ({
+        ...s,
+        size: s.size * (scaleFactor / 1.15)
+      }));
+      drawStrokesOnContext(ctx, scaledStrokes, canvasW, canvasH);
+
+      // 2. Render Unicode Text Boxes cleanly onto canvas
+      edits.textBoxes.forEach(tb => {
+        const x = tb.nx * canvasW;
+        const y = tb.ny * canvasH;
+        const fontSize = Math.round(tb.fontSize * (scaleFactor / 1.15));
+        ctx.save();
+        ctx.font = `600 ${fontSize}px "Noto Sans Bengali", "Noto Naskh Arabic", "Noto Sans Devanagari", "Noto Sans JP", Inter, sans-serif`;
+        ctx.fillStyle = tb.color;
+        ctx.textBaseline = 'top';
+        ctx.direction = tb.dir || 'ltr';
+
+        const lines = tb.text.split('\n');
+        lines.forEach((line, idx) => {
+          ctx.fillText(line, x + 6, y + 4 + idx * (fontSize * 1.35));
+        });
+        ctx.restore();
+      });
+    }
+
+    // ==================== UTILITIES ====================
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes) return '0 B';
+      const k = 1024;
+      const sizes = ['B', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const icon = type === 'error' ? 'fa-circle-exclamation text-red-400' : 'fa-circle-check accent-text';
+      toast.className = 'px-4 py-2.5 rounded-2xl glass-panel border border-strong shadow-xl flex items-center gap-2.5 text-xs font-medium text-main transition-all duration-300 transform translate-y-2 opacity-0';
+      toast.innerHTML = `<i class="fa-solid ${icon}"></i><span>${message}</span>`;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+  </script>
+</body>
+</html>
